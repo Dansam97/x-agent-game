@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DODGE DASH — built from one prompt on make.fun</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #050814; height: 100%; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; width: min(100vw, 56.25vh); height: min(100vh, 177.78vw); touch-action: none; }
+  #hint { position: fixed; bottom: 10px; width: 100%; text-align: center; color: rgba(255,255,255,.45);
+          font: 13px monospace; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="game" width="540" height="960"></canvas>
+<div id="hint">DODGE DASH — one prompt, one file, zero libraries · SPACE / click / tap = switch lane</div>
+<script src="game.js"></script>
+<script>
+  // One prompt: "a tiny browser game: one-button dodger, one file, no libraries."
+  var canvas = document.getElementById('game');
+  var ctx = canvas.getContext('2d');
+  var params = new URLSearchParams(location.search);
+  var game = DodgeDash.createGame(1337);
+  game.auto = params.get('auto') !== '0'; // autopilot on by default: the agent plays its own game
+  var last = performance.now();
+  var acc = 0, DT = 1 / 60;
+
+  function frame(now) {
+    acc += Math.min(0.1, (now - last) / 1000);
+    last = now;
+    while (acc >= DT) { DodgeDash.step(game, DT); acc -= DT; }
+    DodgeDash.render(ctx, game);
+    if (game.alive || game.parts.length) requestAnimationFrame(frame);
+  }
+  function press() {
+    if (!game.alive) { game = DodgeDash.createGame(1337 + Math.floor(Math.random() * 1000)); return; }
+    DodgeDash.switchLane(game);
+  }
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' || e.code === 'ArrowRight') { e.preventDefault(); press(); }
+  });
+  canvas.addEventListener('pointerdown', press);
+  requestAnimationFrame(frame);
+</script>
+</body>
+</html>
